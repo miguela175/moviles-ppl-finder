@@ -11,7 +11,3 @@ services:
         generateValue: true
       - key: NODE_ENV
         value: production
-    disk:
-      name: data
-      mountPath: /opt/render/project/src/backend/data
-      sizeGB: 1
