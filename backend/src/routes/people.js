@@ -9,6 +9,18 @@ function pair(a, b) {
   return a < b ? [a, b] : [b, a];
 }
 
+router.get('/users/:id', auth, (req, res) => {
+  const user = db.prepare('SELECT id, name, bio, avatar, created_at FROM users WHERE id = ?').get(req.params.id);
+  if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
+  const [a, b] = pair(req.userId, user.id);
+  const match = db.prepare('SELECT id FROM matches WHERE user_a = ? AND user_b = ?').get(a, b);
+  res.json({
+    user: { id: user.id, name: user.name, bio: user.bio || '', avatar: user.avatar || '', createdAt: user.created_at },
+    isSelf: user.id === req.userId,
+    matchId: match ? match.id : null,
+  });
+});
+
 router.get('/discover', auth, (req, res) => {
   const rows = db.prepare(`
     SELECT u.id, u.name, u.bio, u.avatar, u.created_at

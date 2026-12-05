@@ -10,7 +10,7 @@ import { Avatar, Empty } from '../components/UI';
 const { width } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 120;
 
-export default function DiscoverScreen() {
+export default function DiscoverScreen({ navigation }: any) {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [matchNotice, setMatchNotice] = useState<User | null>(null);
@@ -130,6 +130,13 @@ export default function DiscoverScreen() {
               <Text style={{ fontSize: 15, color: colors.inkMuted, marginTop: 6, lineHeight: 22 }} numberOfLines={3}>
                 {top.bio || 'Sin descripción por ahora.'}
               </Text>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('UserProfile', { userId: top.id })}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12, alignSelf: 'flex-start' }}
+              >
+                <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '600' }}>Ver perfil completo</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.accent} />
+              </TouchableOpacity>
             </View>
           </Animated.View>
         )}

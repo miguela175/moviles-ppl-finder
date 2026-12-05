@@ -65,6 +65,15 @@ io.on('connection', (socket) => {
     socket.leave(`match:${matchId}`);
   });
 
+  const relayTyping = (matchId, typing) => {
+    const match = getMatchForUser(matchId, socket.userId);
+    if (!match) return;
+    socket.to(`match:${match.id}`).emit('typing', { matchId: match.id, userId: socket.userId, typing });
+  };
+
+  socket.on('typing:start', (payload) => relayTyping(payload && payload.matchId, true));
+  socket.on('typing:stop', (payload) => relayTyping(payload && payload.matchId, false));
+
   socket.on('message:send', (payload, ack) => {
     try {
       const { matchId, content } = payload || {};

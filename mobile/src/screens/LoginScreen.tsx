@@ -34,9 +34,9 @@ export default function LoginScreen({ navigation }: any) {
 
           <View style={{ marginTop: 28 }}>
             <Label>Correo electrónico</Label>
-            <Input value={email} onChangeText={setEmail} placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" />
+            <Input value={email} onChangeText={setEmail} placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" maxLength={120} />
             <Label>Contraseña</Label>
-            <Input value={password} onChangeText={setPassword} placeholder="Tu contraseña" secureTextEntry />
+            <Input value={password} onChangeText={setPassword} placeholder="Tu contraseña" secureTextEntry maxLength={72} />
             <View style={{ marginTop: 18 }}>
               <PrimaryButton title="Iniciar sesión" onPress={onSubmit} loading={loading} />
             </View>

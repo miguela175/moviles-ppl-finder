@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import api, { fileUrl } from '../api/client';
 import { colors } from '../theme/colors';
 import { Label, Input, PrimaryButton, Avatar } from '../components/UI';
+import { LIMITS, validateBio, validateEmail, validateName, validatePassword } from '../utils/validation';
 
 export default function ProfileScreen() {
   const { user, setUser, logout } = useAuth();
@@ -18,14 +19,19 @@ export default function ProfileScreen() {
 
   const pickImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a.');
+    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería.');
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     if (!result.canceled && result.assets[0]) setAvatar(result.assets[0].uri);
   };
 
   const save = async () => {
     if (!name.trim() || !email.trim()) return Alert.alert('Faltan datos', 'Nombre y correo son obligatorios.');
-    if (password && password.length < 6) return Alert.alert('ContraseÃ±a corta', 'Debe tener al menos 6 caracteres.');
+    const error = validateName(name) || validateEmail(email) || validateBio(bio);
+    if (error) return Alert.alert('Revisa tus datos', error);
+    if (password) {
+      const passwordError = validatePassword(password);
+      if (passwordError) return Alert.alert('Contraseña insegura', passwordError);
+    }
     setSaving(true);
     try {
       const form = new FormData();
@@ -52,14 +58,14 @@ export default function ProfileScreen() {
   };
 
   const confirmLogout = () => {
-    Alert.alert('Cerrar sesiÃ³n', 'Â¿Quieres salir de tu cuenta?', [
+    Alert.alert('Cerrar sesión', '¿Quieres salir de tu cuenta?', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Salir', style: 'destructive', onPress: logout },
     ]);
   };
 
   const confirmDelete = () => {
-    Alert.alert('Eliminar cuenta', 'Esto borrarÃ¡ tu perfil, matches y mensajes. No se puede deshacer.', [
+    Alert.alert('Eliminar cuenta', 'Esto borrará tu perfil, conexiones y mensajes. No se puede deshacer.', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -99,21 +105,20 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         <Label>Nombre</Label>
-        <Input value={name} onChangeText={setName} placeholder="Tu nombre" />
+        <Input value={name} onChangeText={setName} placeholder="Tu nombre" maxLength={LIMITS.name} />
         <Label>Correo</Label>
-        <Input value={email} onChangeText={setEmail} placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" />
+        <Input value={email} onChangeText={setEmail} placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" maxLength={LIMITS.email} />
         <Label>Bio</Label>
-        <Input value={bio} onChangeText={setBio} placeholder="CuÃ©ntanos algo breve" multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
-        <Label>Nueva contraseÃ±a (opcional)</Label>
-        <Input value={password} onChangeText={setPassword} placeholder="Dejar en blanco para no cambiar" secureTextEntry />
+        <Input value={bio} onChangeText={setBio} placeholder="Cuéntanos algo breve" multiline maxLength={LIMITS.bio} style={{ minHeight: 80, textAlignVertical: 'top' }} />
+        <Label>Nueva contraseña (opcional)</Label>
+        <Input value={password} onChangeText={setPassword} placeholder="Mínimo 8 caracteres, con letras y números" secureTextEntry maxLength={LIMITS.password} />
 
         <View style={{ marginTop: 18 }}>
           <PrimaryButton title="Guardar cambios" onPress={save} loading={saving} />
-          <PrimaryButton title="Cerrar sesiÃ³n" onPress={confirmLogout} variant="ghost" />
+          <PrimaryButton title="Cerrar sesión" onPress={confirmLogout} variant="ghost" />
           <PrimaryButton title="Eliminar cuenta" onPress={confirmDelete} variant="danger" />
         </View>
       </ScrollView>
     </View>
   );
 }
-

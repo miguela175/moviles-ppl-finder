@@ -7,16 +7,47 @@ const upload = require('../upload');
 
 const router = express.Router();
 
+const LIMITS = { name: 40, bio: 160, email: 120, password: 72 };
+
 function publicUser(u) {
   if (!u) return null;
   return { id: u.id, name: u.name, email: u.email, bio: u.bio || '', avatar: u.avatar || '', createdAt: u.created_at };
+}
+
+function validateName(name) {
+  const value = String(name || '').trim();
+  if (value.length < 2) return 'El nombre debe tener al menos 2 caracteres';
+  if (value.length > LIMITS.name) return `El nombre no puede superar ${LIMITS.name} caracteres`;
+  return null;
+}
+
+function validateEmail(email) {
+  const value = String(email || '').trim();
+  if (value.length > LIMITS.email) return `El correo no puede superar ${LIMITS.email} caracteres`;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Ingresa un correo válido';
+  return null;
+}
+
+function validateBio(bio) {
+  if (String(bio || '').length > LIMITS.bio) return `La descripción no puede superar ${LIMITS.bio} caracteres`;
+  return null;
+}
+
+function validatePassword(password) {
+  const value = String(password || '');
+  if (value.length < 8) return 'La contraseña debe tener al menos 8 caracteres';
+  if (value.length > LIMITS.password) return `La contraseña no puede superar ${LIMITS.password} caracteres`;
+  if (!/[A-Za-z]/.test(value)) return 'La contraseña debe incluir al menos una letra';
+  if (!/[0-9]/.test(value)) return 'La contraseña debe incluir al menos un número';
+  return null;
 }
 
 router.post('/register', upload.single('avatar'), (req, res) => {
   try {
     const { name, email, password, bio } = req.body || {};
     if (!name || !email || !password) return res.status(400).json({ error: 'Nombre, correo y contraseña son requeridos' });
-    if (String(password).length < 6) return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+    const nameError = validateName(name) || validateEmail(email) || validateBio(bio) || validatePassword(password);
+    if (nameError) return res.status(400).json({ error: nameError });
     const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(String(email).toLowerCase().trim());
     if (exists) return res.status(409).json({ error: 'El correo ya está registrado' });
     const id = uuid();
@@ -63,12 +94,17 @@ router.put('/me', auth, upload.single('avatar'), (req, res) => {
     let nextEmail = user.email;
     if (email !== undefined && String(email).toLowerCase().trim() !== user.email) {
       nextEmail = String(email).toLowerCase().trim();
+      const emailError = validateEmail(nextEmail);
+      if (emailError) return res.status(400).json({ error: emailError });
       const exists = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(nextEmail, user.id);
       if (exists) return res.status(409).json({ error: 'Ese correo ya está en uso' });
     }
+    const updateError = validateName(nextName) || validateBio(nextBio);
+    if (updateError) return res.status(400).json({ error: updateError });
     let nextPassword = user.password;
     if (password) {
-      if (String(password).length < 6) return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+      const passwordError = validatePassword(password);
+      if (passwordError) return res.status(400).json({ error: passwordError });
       nextPassword = bcrypt.hashSync(String(password), 10);
     }
     const nextAvatar = req.file ? `/uploads/${req.file.filename}` : user.avatar;

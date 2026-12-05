@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { Screen, Title, Label, Input, PrimaryButton } from '../components/UI';
 import { colors } from '../theme/colors';
+import { LIMITS, validateBio, validateEmail, validateName, validatePassword } from '../utils/validation';
 
 export default function RegisterScreen({ navigation }: any) {
   const { register } = useAuth();
@@ -24,7 +25,8 @@ export default function RegisterScreen({ navigation }: any) {
 
   const onSubmit = async () => {
     if (!name.trim() || !email.trim() || !password) return Alert.alert('Faltan datos', 'Nombre, correo y contraseña son obligatorios.');
-    if (password.length < 6) return Alert.alert('Contraseña corta', 'Debe tener al menos 6 caracteres.');
+    const error = validateName(name) || validateEmail(email) || validateBio(bio) || validatePassword(password);
+    if (error) return Alert.alert('Revisa tus datos', error);
     setLoading(true);
     try {
       const form = new FormData();
@@ -71,13 +73,13 @@ export default function RegisterScreen({ navigation }: any) {
           </TouchableOpacity>
 
           <Label>Nombre</Label>
-          <Input value={name} onChangeText={setName} placeholder="Tu nombre" />
+          <Input value={name} onChangeText={setName} placeholder="Tu nombre" maxLength={LIMITS.name} />
           <Label>Correo electrónico</Label>
-          <Input value={email} onChangeText={setEmail} placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" />
+          <Input value={email} onChangeText={setEmail} placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" maxLength={LIMITS.email} />
           <Label>Sobre ti</Label>
-          <Input value={bio} onChangeText={setBio} placeholder="Una frase corta sobre ti" multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
+          <Input value={bio} onChangeText={setBio} placeholder="Una frase corta sobre ti" multiline maxLength={LIMITS.bio} style={{ minHeight: 80, textAlignVertical: 'top' }} />
           <Label>Contraseña</Label>
-          <Input value={password} onChangeText={setPassword} placeholder="Mínimo 6 caracteres" secureTextEntry />
+          <Input value={password} onChangeText={setPassword} placeholder="Mínimo 8 caracteres, con letras y números" secureTextEntry maxLength={LIMITS.password} />
 
           <View style={{ marginTop: 18 }}>
             <PrimaryButton title="Crear cuenta" onPress={onSubmit} loading={loading} />

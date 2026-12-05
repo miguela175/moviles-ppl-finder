@@ -1,7 +1,8 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, FlatList, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Image, Alert, SafeAreaView } from 'react-native';
+import { View, Text, FlatList, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Image, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { io, Socket } from 'socket.io-client';
 import api, { fileUrl } from '../api/client';
 import { API_URL } from '../api/config';
@@ -11,13 +12,17 @@ import { colors } from '../theme/colors';
 import { Avatar } from '../components/UI';
 
 export default function ChatScreen({ route, navigation }: any) {
-  const { matchId, name, avatar } = route.params;
+  const { matchId, name, avatar, otherUserId } = route.params;
   const { user, token } = useAuth();
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const listRef = useRef<FlatList>(null);
+  const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingActive = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -26,7 +31,7 @@ export default function ChatScreen({ route, navigation }: any) {
         const res = await api.get(`/chat/${matchId}/messages`);
         if (mounted) setMessages(res.data.messages || []);
       } catch {
-        Alert.alert('Error', 'No se pudo cargar la conversaciÃ³n.');
+        Alert.alert('Error', 'No se pudo cargar la conversación.');
       }
     })();
     return () => { mounted = false; };
@@ -41,23 +46,56 @@ export default function ChatScreen({ route, navigation }: any) {
     });
     socket.on('message:new', (msg: Message) => {
       if (msg.matchId !== matchId) return;
+      if (msg.senderId !== user?.id) setOtherTyping(false);
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    });
+    socket.on('typing', (payload: { matchId: string; userId: string; typing: boolean }) => {
+      if (payload.matchId !== matchId || payload.userId === user?.id) return;
+      setOtherTyping(payload.typing);
     });
     return () => {
       socket.emit('match:leave', matchId);
       socket.disconnect();
     };
-  }, [matchId, token]);
+  }, [matchId, token, user?.id]);
 
   useEffect(() => {
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
   }, [messages.length]);
+
+  const stopTyping = () => {
+    if (typingTimeout.current) clearTimeout(typingTimeout.current);
+    typingTimeout.current = null;
+    if (typingActive.current) {
+      typingActive.current = false;
+      socketRef.current?.emit('typing:stop', { matchId });
+    }
+  };
+
+  const handleChangeText = (value: string) => {
+    setText(value);
+    const socket = socketRef.current;
+    if (!socket || !socket.connected) return;
+    if (value.trim().length > 0) {
+      if (!typingActive.current) {
+        typingActive.current = true;
+        socket.emit('typing:start', { matchId });
+      }
+      if (typingTimeout.current) clearTimeout(typingTimeout.current);
+      typingTimeout.current = setTimeout(stopTyping, 1800);
+    } else {
+      stopTyping();
+    }
+  };
+
+  useEffect(() => () => stopTyping(), []);
 
   const sendText = async () => {
     const content = text.trim();
     if (!content || sending) return;
     setSending(true);
     setText('');
+    stopTyping();
     try {
       const socket = socketRef.current;
       if (socket && socket.connected) {
@@ -78,7 +116,7 @@ export default function ChatScreen({ route, navigation }: any) {
 
   const sendImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a.');
+    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería.');
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
@@ -116,20 +154,31 @@ export default function ChatScreen({ route, navigation }: any) {
     );
   };
 
+  const openProfile = () => {
+    if (otherUserId) navigation.navigate('UserProfile', { userId: otherUserId });
+  };
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.bg, gap: 12 }}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: 4 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.bg, gap: 10 }}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: 6 }}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </TouchableOpacity>
-        <Avatar uri={avatar} name={name} size={40} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink }}>{name}</Text>
-          <Text style={{ fontSize: 12, color: colors.inkMuted, marginTop: 1 }}>ConexiÃ³n</Text>
-        </View>
+        <TouchableOpacity onPress={openProfile} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+          <Avatar uri={avatar} name={name} size={40} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink }}>{name}</Text>
+            <Text style={{ fontSize: 12, color: otherTyping ? colors.accent : colors.inkMuted, marginTop: 1 }}>
+              {otherTyping ? 'Escribiendo…' : 'En línea'}
+            </Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={openProfile} style={{ padding: 6 }}>
+          <Ionicons name="person-circle-outline" size={24} color={colors.inkMuted} />
+        </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
         <FlatList
           ref={listRef}
           data={messages}
@@ -137,19 +186,26 @@ export default function ChatScreen({ route, navigation }: any) {
           renderItem={renderItem}
           contentContainerStyle={{ paddingVertical: 16 }}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={<Text style={{ textAlign: 'center', color: colors.inkMuted, marginTop: 40, paddingHorizontal: 40, lineHeight: 22 }}>Digan hola. AquÃ­ empieza su conversaciÃ³n.</Text>}
+          ListEmptyComponent={<Text style={{ textAlign: 'center', color: colors.inkMuted, marginTop: 40, paddingHorizontal: 40, lineHeight: 22 }}>Digan hola. Aquí empieza su conversación.</Text>}
         />
 
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface, gap: 8 }}>
+        {otherTyping && (
+          <View style={{ paddingHorizontal: 20, paddingBottom: 4 }}>
+            <Text style={{ fontSize: 12, color: colors.accent, fontStyle: 'italic' }}>{name} está escribiendo…</Text>
+          </View>
+        )}
+
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10), borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface, gap: 8 }}>
           <TouchableOpacity onPress={sendImage} style={{ padding: 10 }}>
             <Ionicons name="image-outline" size={24} color={colors.inkMuted} />
           </TouchableOpacity>
           <TextInput
             value={text}
-            onChangeText={setText}
+            onChangeText={handleChangeText}
             placeholder="Escribe un mensaje"
             placeholderTextColor={colors.inkSoft}
             style={{ flex: 1, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.line, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, color: colors.ink, maxHeight: 110 }}
+            maxLength={1000}
             multiline
           />
           <TouchableOpacity onPress={sendText} disabled={sending || !text.trim()} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: text.trim() ? colors.accent : colors.line, alignItems: 'center', justifyContent: 'center', marginBottom: 2 }}>
@@ -157,7 +213,6 @@ export default function ChatScreen({ route, navigation }: any) {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
-
