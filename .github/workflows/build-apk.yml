@@ -38,6 +38,8 @@ jobs:
       - name: Build release APK
         working-directory: mobile/android
         run: chmod +x gradlew && ./gradlew assembleRelease
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://conecta-api.onrender.com' }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
