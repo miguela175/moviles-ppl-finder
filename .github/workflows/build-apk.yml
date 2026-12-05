@@ -33,13 +33,13 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --non-interactive
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://conecta-api.onrender.com' }}
+          EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://conecta-api-y42f.onrender.com' }}
 
       - name: Build release APK
         working-directory: mobile/android
         run: chmod +x gradlew && ./gradlew assembleRelease
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://conecta-api.onrender.com' }}
+          EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://conecta-api-y42f.onrender.com' }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

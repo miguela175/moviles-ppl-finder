@@ -6,7 +6,7 @@ export const TOKEN_KEY = 'conecta_token';
 
 const api = axios.create({
   baseURL: `${API_URL}/api`,
-  timeout: 15000,
+  timeout: 30000,
 });
 
 api.interceptors.request.use(async (config) => {
