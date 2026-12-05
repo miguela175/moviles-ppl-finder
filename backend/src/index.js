@@ -11,6 +11,10 @@ const authRoutes = require('./routes/auth');
 const peopleRoutes = require('./routes/people');
 const { router: chatRoutes, getMatchForUser } = require('./routes/chat');
 
+const uploadDir = path.join(__dirname, '..', 'uploads');
+const fs = require('fs');
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -21,12 +25,21 @@ app.set('io', io);
 
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 app.get('/', (req, res) => res.json({ ok: true, name: 'Conecta API' }));
 app.use('/api/auth', authRoutes);
 app.use('/api', peopleRoutes);
 app.use('/api/chat', chatRoutes);
+
+app.use((err, req, res, next) => {
+  if (err) {
+    const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    return res.status(status).json({ error: err.message || 'Error en la solicitud' });
+  }
+  next();
+});
 
 io.use((socket, next) => {
   try {

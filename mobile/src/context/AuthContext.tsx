@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+﻿import React, { createContext, useContext, useEffect, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import api, { TOKEN_KEY } from '../api/client';
 import { User } from '../types';
@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = async (form: FormData) => {
     const res = await api.post('/auth/register', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: { Accept: 'application/json' },
     });
     const t = res.data.token as string;
     await SecureStore.setItemAsync(TOKEN_KEY, t);
@@ -75,3 +75,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() {
   return useContext(Ctx);
 }
+

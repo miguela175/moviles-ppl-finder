@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Image, Alert, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -26,7 +26,7 @@ export default function ChatScreen({ route, navigation }: any) {
         const res = await api.get(`/chat/${matchId}/messages`);
         if (mounted) setMessages(res.data.messages || []);
       } catch {
-        Alert.alert('Error', 'No se pudo cargar la conversación.');
+        Alert.alert('Error', 'No se pudo cargar la conversaciÃ³n.');
       }
     })();
     return () => { mounted = false; };
@@ -78,7 +78,7 @@ export default function ChatScreen({ route, navigation }: any) {
 
   const sendImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería.');
+    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a.');
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
@@ -89,7 +89,7 @@ export default function ChatScreen({ route, navigation }: any) {
     form.append('image', { uri: asset.uri, name: filename, type } as any);
     setSending(true);
     try {
-      const res = await api.post(`/chat/${matchId}/messages`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const res = await api.post(`/chat/${matchId}/messages`, form, { headers: { Accept: 'application/json' } });
       setMessages((prev) => (prev.some((m) => m.id === res.data.message.id) ? prev : [...prev, res.data.message]));
     } catch {
       Alert.alert('Error', 'No se pudo enviar la imagen.');
@@ -125,7 +125,7 @@ export default function ChatScreen({ route, navigation }: any) {
         <Avatar uri={avatar} name={name} size={40} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink }}>{name}</Text>
-          <Text style={{ fontSize: 12, color: colors.inkMuted, marginTop: 1 }}>Conexión</Text>
+          <Text style={{ fontSize: 12, color: colors.inkMuted, marginTop: 1 }}>ConexiÃ³n</Text>
         </View>
       </View>
 
@@ -137,7 +137,7 @@ export default function ChatScreen({ route, navigation }: any) {
           renderItem={renderItem}
           contentContainerStyle={{ paddingVertical: 16 }}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={<Text style={{ textAlign: 'center', color: colors.inkMuted, marginTop: 40, paddingHorizontal: 40, lineHeight: 22 }}>Digan hola. Aquí empieza su conversación.</Text>}
+          ListEmptyComponent={<Text style={{ textAlign: 'center', color: colors.inkMuted, marginTop: 40, paddingHorizontal: 40, lineHeight: 22 }}>Digan hola. AquÃ­ empieza su conversaciÃ³n.</Text>}
         />
 
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface, gap: 8 }}>
@@ -160,3 +160,4 @@ export default function ChatScreen({ route, navigation }: any) {
     </SafeAreaView>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { View, Text, ScrollView, Alert, Image, TouchableOpacity } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,14 +18,14 @@ export default function ProfileScreen() {
 
   const pickImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería.');
+    if (!perm.granted) return Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a.');
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     if (!result.canceled && result.assets[0]) setAvatar(result.assets[0].uri);
   };
 
   const save = async () => {
     if (!name.trim() || !email.trim()) return Alert.alert('Faltan datos', 'Nombre y correo son obligatorios.');
-    if (password && password.length < 6) return Alert.alert('Contraseña corta', 'Debe tener al menos 6 caracteres.');
+    if (password && password.length < 6) return Alert.alert('ContraseÃ±a corta', 'Debe tener al menos 6 caracteres.');
     setSaving(true);
     try {
       const form = new FormData();
@@ -39,7 +39,7 @@ export default function ProfileScreen() {
         const type = match ? `image/${match[1]}` : 'image/jpeg';
         form.append('avatar', { uri: avatar, name: filename, type } as any);
       }
-      const res = await api.put('/auth/me', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const res = await api.put('/auth/me', form, { headers: { Accept: 'application/json' } });
       setUser(res.data.user);
       setAvatar(null);
       setPassword('');
@@ -52,14 +52,14 @@ export default function ProfileScreen() {
   };
 
   const confirmLogout = () => {
-    Alert.alert('Cerrar sesión', '¿Quieres salir de tu cuenta?', [
+    Alert.alert('Cerrar sesiÃ³n', 'Â¿Quieres salir de tu cuenta?', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Salir', style: 'destructive', onPress: logout },
     ]);
   };
 
   const confirmDelete = () => {
-    Alert.alert('Eliminar cuenta', 'Esto borrará tu perfil, matches y mensajes. No se puede deshacer.', [
+    Alert.alert('Eliminar cuenta', 'Esto borrarÃ¡ tu perfil, matches y mensajes. No se puede deshacer.', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -103,16 +103,17 @@ export default function ProfileScreen() {
         <Label>Correo</Label>
         <Input value={email} onChangeText={setEmail} placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" />
         <Label>Bio</Label>
-        <Input value={bio} onChangeText={setBio} placeholder="Cuéntanos algo breve" multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
-        <Label>Nueva contraseña (opcional)</Label>
+        <Input value={bio} onChangeText={setBio} placeholder="CuÃ©ntanos algo breve" multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
+        <Label>Nueva contraseÃ±a (opcional)</Label>
         <Input value={password} onChangeText={setPassword} placeholder="Dejar en blanco para no cambiar" secureTextEntry />
 
         <View style={{ marginTop: 18 }}>
           <PrimaryButton title="Guardar cambios" onPress={save} loading={saving} />
-          <PrimaryButton title="Cerrar sesión" onPress={confirmLogout} variant="ghost" />
+          <PrimaryButton title="Cerrar sesiÃ³n" onPress={confirmLogout} variant="ghost" />
           <PrimaryButton title="Eliminar cuenta" onPress={confirmDelete} variant="danger" />
         </View>
       </ScrollView>
     </View>
   );
 }
+
